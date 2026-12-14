@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum Category {
+  Harian
+  Prasmanan
+  Nasi_Box @map("Nasi Box")
+}
+
+enum OrderStatus {
+  Menunggu_Konfirmasi @map("Menunggu Konfirmasi")
+  Diproses
+  Dikirim
+  Selesai
+  Dibatalkan
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  phone      String?
+  address    String?  @db.Text
+  role       Role     @default(CUSTOMER)
+  created_at DateTime @default(now())
+  orders     Order[]
+
+  @@map("users")
+}
+
+model Menu {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String      @db.Text
+  category    Category
+  price       Decimal     @db.Decimal(10, 2)
+  min_order   Int         @default(1)
+  image_url   String?
+  created_at  DateTime    @default(now())
+  order_items OrderItem[]
+
+  @@map("menus")
+}
+
+model Order {
+  id               Int         @id @default(autoincrement())
+  user_id          Int
+  delivery_date    DateTime    @db.Date
+  delivery_address String      @db.Text
+  total_amount     Decimal     @db.Decimal(12, 2)
+  status           OrderStatus @default(Menunggu_Konfirmasi)
+  payment_proof    String?
+  created_at       DateTime    @default(now())
+  user             User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  items            OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id             Int     @id @default(autoincrement())
+  order_id       Int
+  menu_id        Int
+  quantity       Int
+  price_at_order Decimal @db.Decimal(10, 2)
+  notes          String? @db.Text
+  order          Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  menu           Menu    @relation(fields: [menu_id], references: [id])
+
+  @@map("order_items")
+}
